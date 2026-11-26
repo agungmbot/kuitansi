@@ -1,0 +1,4 @@
+# Jangan upload kuitansi berisi data tamu
+*.pdf
+# Pengaturan lokal Claude
+.claude/
