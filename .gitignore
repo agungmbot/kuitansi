@@ -1,4 +1,6 @@
 # Jangan upload kuitansi berisi data tamu
 *.pdf
-# Pengaturan lokal Claude
+# Pengaturan & catatan lokal Claude (hanya di laptop)
 .claude/
+CLAUDE.md
+AGENTS.md

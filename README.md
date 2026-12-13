@@ -32,7 +32,7 @@ tidak ada data tamu yang dikirim atau disimpan di server mana pun.
 Buka `config.js` di GitHub, klik ikon pensil (Edit), ubah nilainya, lalu klik **Commit changes**.
 Dalam 1–2 menit halaman sudah memakai pengaturan baru.
 
-- **Harga standar**: `hargaWeekday`, `hargaWeekend`
+- **Harga standar**: `hargaWeekday`, `hargaWeekend`, `hargaKhusus` (hari libur/khusus)
 - **Hari libur otomatis**: tambahkan baris di `hariLibur`, contoh:
   ```js
   hariLibur: {
@@ -40,7 +40,7 @@ Dalam 1–2 menit halaman sudah memakai pengaturan baru.
     "2027-03-11": "Idul Fitri",
   },
   ```
-  Tanggal yang ditulis adalah **malam menginap**. Malam itu otomatis memakai tarif weekend.
+  Tanggal yang ditulis adalah **malam menginap**. Malam itu otomatis memakai tarif hari khusus.
 
 ## Cara pakai
 
@@ -49,8 +49,11 @@ Dalam 1–2 menit halaman sudah memakai pengaturan baru.
 2. Isi nama dan ponsel tamu. Ponsel otomatis diberi tanda strip.
 3. Isi tanggal check-in dan check-out. Setiap malam muncul sebagai kotak:
    - Jumat, Sabtu, Minggu otomatis **weekend**.
-   - Klik kotak malam mana pun untuk menggantinya ke tarif weekend (hari libur/khusus) atau sebaliknya.
-4. Harga kamar sudah terisi otomatis dan bisa diganti.
+   - Klik kotak malam mana pun untuk menjadikannya **hari khusus** (misal hari libur). Klik lagi untuk membatalkan.
+   - Di kuitansi, malam weekday, weekend, dan hari khusus dirinci terpisah di baris "Biaya sewa akomodasi".
+4. Harga weekday, weekend, dan hari khusus sudah terisi otomatis dan bisa diganti.
+   Centang **Default** di sebelah harga agar harga itu otomatis terisi setiap kali aplikasi dibuka
+   (tersimpan di perangkat/browser itu saja). Hapus centang untuk kembali ke harga standar di `config.js`.
 5. Item tambahan dan diskon boleh dikosongkan. Kalau kosong, tidak muncul di kuitansi.
 6. Klik **Simpan PDF**. File `kuitansi - [nama depan].pdf` langsung terunduh.
 

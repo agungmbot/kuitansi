@@ -58,9 +58,41 @@
 
   // ---------- State ----------
   let jenisDiskon = "rp";
-  const pilihanManual = {}; // iso -> "weekday" | "weekend"
+  const pilihanManual = {}; // iso -> "weekday" | "weekend" | "khusus"
+
+  // ---------- Harga default (dicentang "Default", disimpan per perangkat) ----------
+  const KEY_HARGA = "kuitansi.hargaDefault";
+  const TARIF = [
+    { kunci: "weekday", input: "hargaWeekday", cek: "defWeekday", standar: () => C.hargaWeekday },
+    { kunci: "weekend", input: "hargaWeekend", cek: "defWeekend", standar: () => C.hargaWeekend },
+    { kunci: "khusus", input: "hargaKhusus", cek: "defKhusus", standar: () => C.hargaKhusus || C.hargaWeekend },
+  ];
+  function bacaDefault() {
+    try { return JSON.parse(lsGet(KEY_HARGA)) || {}; } catch (e) { return {}; }
+  }
+  function simpanDefault(obj) {
+    if (Object.keys(obj).length) lsSet(KEY_HARGA, JSON.stringify(obj));
+    else { try { localStorage.removeItem(KEY_HARGA); } catch (e) { /* abaikan */ } }
+  }
+  const hargaAwal = (t) => bacaDefault()[t.kunci] || t.standar();
+  function isiHargaAwal() {
+    const def = bacaDefault();
+    TARIF.forEach((t) => {
+      $(t.input).value = formatRibuan(def[t.kunci] || t.standar());
+      $(t.cek).checked = !!def[t.kunci];
+    });
+  }
+  // Saat dicentang (atau harganya diubah ketika tercentang) harga itu disimpan sebagai default
+  function perbaruiDefault(t) {
+    const def = bacaDefault();
+    const n = angka($(t.input).value);
+    if ($(t.cek).checked) { if (n) def[t.kunci] = n; else if (!def[t.kunci]) def[t.kunci] = t.standar(); }
+    else delete def[t.kunci];
+    simpanDefault(def);
+  }
 
   // ---------- Malam menginap ----------
+  const tarifReguler = (d) => (C.hariWeekend.includes(d.getDay()) ? "weekend" : "weekday");
   function daftarMalam() {
     const ci = parseTgl($("checkin").value);
     const co = parseTgl($("checkout").value);
@@ -69,13 +101,12 @@
     for (let d = ci, i = 0; d < co && i < MAKS_MALAM; d = tambahHari(d, 1), i++) {
       const iso = isoTgl(d);
       const namaLibur = C.hariLibur && C.hariLibur[iso];
-      const bawaan = (namaLibur || C.hariWeekend.includes(d.getDay())) ? "weekend" : "weekday";
-      const tarif = pilihanManual[iso] || bawaan;
-      const reguler = C.hariWeekend.includes(d.getDay());
+      const reguler = tarifReguler(d);
+      const tarif = pilihanManual[iso] || (namaLibur ? "khusus" : reguler);
       hasil.push({
-        tgl: d, iso, tarif,
-        libur: tarif === "weekend" && !reguler,
-        namaLibur: namaLibur || (tarif === "weekend" && !reguler ? "Hari khusus" : ""),
+        tgl: d, iso, tarif, reguler,
+        libur: tarif === "khusus",
+        namaLibur: tarif === "khusus" ? (namaLibur || "Hari khusus") : "",
       });
     }
     return hasil;
@@ -90,13 +121,13 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "night " + (m.libur ? "libur" : m.tarif);
-      const ket = m.libur ? (m.namaLibur || "Libur") : (m.tarif === "weekend" ? "Weekend" : "Weekday");
+      const ket = m.libur ? m.namaLibur : (m.tarif === "weekend" ? "Weekend" : "Weekday");
       b.innerHTML = "<strong>" + HARI_PENDEK[m.tgl.getDay()] + " " + m.tgl.getDate() + " " +
         BULAN_PENDEK[m.tgl.getMonth()] + "</strong><small></small>";
       b.querySelector("small").textContent = ket;
-      b.title = "Klik untuk ganti tarif malam ini";
+      b.title = m.libur ? "Klik untuk kembali ke tarif " + m.reguler : "Klik untuk jadikan hari khusus";
       b.addEventListener("click", () => {
-        pilihanManual[m.iso] = m.tarif === "weekend" ? "weekday" : "weekend";
+        pilihanManual[m.iso] = m.tarif === "khusus" ? m.reguler : "khusus";
         update();
       });
       wrap.appendChild(b);
@@ -135,18 +166,18 @@
       ? pad(nomorAngka) + "/" + C.kodeNomor + "/" + pad(tglTerbit.getMonth() + 1) + "/" + tglTerbit.getFullYear()
       : "";
 
-    const hargaWd = angka($("hargaWeekday").value) || C.hargaWeekday;
-    const hargaWe = angka($("hargaWeekend").value) || C.hargaWeekend;
+    const harga = {};
+    TARIF.forEach((t) => { harga[t.kunci] = angka($(t.input).value) || hargaAwal(t); });
 
     const malam = daftarMalam();
-    const nWd = malam.filter((m) => m.tarif === "weekday").length;
-    const nWe = malam.filter((m) => m.tarif === "weekend").length;
-    const adaLibur = malam.some((m) => m.libur);
+    const jumlah = (jenis) => malam.filter((m) => m.tarif === jenis).length;
 
-    // Rincian tarif kamar (weekday & weekend) — digabung dalam satu baris "Biaya sewa akomodasi"
+    // Rincian tarif kamar (weekday, weekend, hari khusus) — digabung dalam satu baris "Biaya sewa akomodasi"
     const tarifKamar = [];
-    if (nWd) tarifKamar.push({ ket: nWd + " malam weekday", satuan: hargaWd, total: nWd * hargaWd });
-    if (nWe) tarifKamar.push({ ket: nWe + " malam " + (adaLibur ? "weekend/libur" : "weekend"), satuan: hargaWe, total: nWe * hargaWe });
+    [["weekday", "weekday"], ["weekend", "weekend"], ["khusus", "hari khusus"]].forEach(([jenis, nama]) => {
+      const n = jumlah(jenis);
+      if (n) tarifKamar.push({ ket: n + " malam " + nama, satuan: harga[jenis], total: n * harga[jenis] });
+    });
 
     const baris = [];
     if (tarifKamar.length) {
@@ -387,7 +418,7 @@
     butir("Total Durasi:", d.malam.length + " malam");
     const libur = d.malam.filter((m) => m.libur);
     if (libur.length) {
-      butir("Tarif Libur/Khusus:", libur.map((m) =>
+      butir("Hari Khusus:", libur.map((m) =>
         HARI[m.tgl.getDay()] + " " + m.tgl.getDate() + " " + BULAN[m.tgl.getMonth()] +
         (m.namaLibur && m.namaLibur !== "Hari khusus" ? " (" + m.namaLibur + ")" : "")).join(", "));
     }
@@ -472,8 +503,11 @@
   function init() {
     const hariIni = new Date();
     $("tglTerbit").value = isoTgl(hariIni);
-    $("hargaWeekday").value = formatRibuan(C.hargaWeekday);
-    $("hargaWeekend").value = formatRibuan(C.hargaWeekend);
+    isiHargaAwal();
+    TARIF.forEach((t) => {
+      $(t.cek).addEventListener("change", () => perbaruiDefault(t));
+      $(t.input).addEventListener("input", () => { if ($(t.cek).checked) perbaruiDefault(t); });
+    });
 
     const terakhir = Number(lsGet(KEY_NOMOR));
     if (terakhir) {
@@ -529,8 +563,7 @@
     $("btnReset").addEventListener("click", () => {
       if (!confirm("Kosongkan semua isian form?")) return;
       ["nama", "ponsel", "checkin", "checkout", "diskon"].forEach((id) => { $(id).value = ""; });
-      $("hargaWeekday").value = formatRibuan(C.hargaWeekday);
-      $("hargaWeekend").value = formatRibuan(C.hargaWeekend);
+      isiHargaAwal();
       $("items").innerHTML = "";
       Object.keys(pilihanManual).forEach((k) => delete pilihanManual[k]);
       const t = Number(lsGet(KEY_NOMOR));

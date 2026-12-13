@@ -125,6 +125,23 @@
   .legend i.we { background: var(--weekend); border-color: var(--weekend-line); }
   .legend i.li { background: var(--libur); border-color: var(--libur-line); }
 
+  /* Harga per malam: label | harga | centang default */
+  .tarif-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) 180px auto;
+    align-items: center; gap: 6px 12px; margin-bottom: 10px;
+  }
+  .tarif-row > label:first-child { margin: 0; }
+  .cek {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin: 0; min-height: 44px; font-weight: 400; font-size: 14px;
+    cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  .cek input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--navy); cursor: pointer; }
+  @media (max-width: 520px) {
+    .tarif-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .tarif-row > label:first-child { grid-column: 1 / -1; }
+  }
+
   /* Item tambahan */
   .item-row { display: grid; grid-template-columns: 1fr 150px 38px; gap: 8px; margin-bottom: 8px; }
   @media (max-width: 520px) { .item-row { grid-template-columns: 1fr 120px 38px; } }
@@ -255,29 +272,36 @@
         </div>
       </div>
       <div id="nightsBox" hidden>
-        <div class="hint" style="margin-top:12px">Klik salah satu malam untuk mengganti tarifnya, misalnya karena hari libur atau hari khusus.</div>
+        <div class="hint" style="margin-top:12px">Klik salah satu malam untuk menandainya sebagai <b>hari khusus</b> (misal hari libur). Klik lagi untuk membatalkan.</div>
         <div class="nights" id="nights"></div>
         <div class="legend">
           <span><i></i>Weekday</span>
           <span><i class="we"></i>Weekend</span>
-          <span><i class="li"></i>Libur / khusus (tarif weekend)</span>
+          <span><i class="li"></i>Hari khusus</span>
         </div>
       </div>
     </section>
 
     <section class="card">
       <h2><span class="no">4</span>Harga kamar per malam</h2>
-      <div class="grid2">
-        <div>
-          <label for="hargaWeekday">Weekday <span class="opt">(Senin–Kamis)</span></label>
-          <input id="hargaWeekday" class="money" type="text" inputmode="numeric">
-        </div>
-        <div>
-          <label for="hargaWeekend">Weekend <span class="opt">(Jumat–Minggu & libur)</span></label>
-          <input id="hargaWeekend" class="money" type="text" inputmode="numeric">
-        </div>
+      <div class="tarif-row">
+        <label for="hargaWeekday">Weekday <span class="opt">(Senin–Kamis)</span></label>
+        <input id="hargaWeekday" class="money" type="text" inputmode="numeric">
+        <label class="cek"><input type="checkbox" id="defWeekday" data-tarif="weekday"> Default</label>
       </div>
-      <div class="hint">Kalau dikosongkan, otomatis memakai harga standar.</div>
+      <div class="tarif-row">
+        <label for="hargaWeekend">Weekend <span class="opt">(Jumat–Minggu)</span></label>
+        <input id="hargaWeekend" class="money" type="text" inputmode="numeric">
+        <label class="cek"><input type="checkbox" id="defWeekend" data-tarif="weekend"> Default</label>
+      </div>
+      <div class="tarif-row">
+        <label for="hargaKhusus">Hari khusus <span class="opt">(libur, dll.)</span></label>
+        <input id="hargaKhusus" class="money" type="text" inputmode="numeric">
+        <label class="cek"><input type="checkbox" id="defKhusus" data-tarif="khusus"> Default</label>
+      </div>
+      <div class="hint">Centang <b>Default</b> agar harga itu otomatis terisi setiap kali aplikasi dibuka
+        (tersimpan di perangkat ini). Hapus centang untuk kembali ke harga standar.
+        Kalau dikosongkan, otomatis memakai harga standar.</div>
     </section>
 
     <section class="card">
@@ -322,8 +346,8 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script src="logo.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
